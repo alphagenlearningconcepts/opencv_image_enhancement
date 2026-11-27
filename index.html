@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python OpenCV: Image Enhancement | Alphagen Learning</title>
+
+  <!-- Google Fonts: Poppins & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome & Canvas Confetti CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            alphagen: {
+              purple: '#5E48C4',
+              purpleDark: '#4A3AAD',
+              purpleMid: '#7B6ED4',
+              purplePale: '#EAE7FE',
+              purpleGhost: '#F5F4FF',
+              yellow: '#FFD071',
+              yellowDark: '#E6B84A',
+              yellowPale: '#FFF3CC',
+              nearBlack: '#1A1A1A',
+              darkGrey: '#404048',
+              midGrey: '#888896',
+              lightGrey: '#F2F2F4',
+              cyan: '#59E4FB',
+              cyanDark: '#055F6E',
+              cyanPale: '#E0FAFE',
+              coral: '#ED5661',
+              coralDark: '#993040',
+              coralPale: '#FFF0F1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #0f081d;
+      font-family: 'Poppins', sans-serif;
+      color: #1A1A1A;
+      overflow-x: hidden;
+      user-select: none;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slide-stage {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid #EAE7FE;
+      transform-origin: top center;
+    }
+
+    .slide-panel {
+      width: 1280px;
+      height: 720px;
+      padding: 66px 42px 18px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .slide-panel.active {
+      display: flex;
+      animation: slideInSmooth 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideInSmooth {
+      from { opacity: 0; transform: scale(0.985) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .btn-interactive {
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-interactive:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 20px -5px rgba(94, 72, 196, 0.3);
+    }
+    .btn-interactive:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .nav-bar {
+      width: 1280px;
+      margin: 12px auto 8px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      transform-origin: top center;
+    }
+
+    .nav-btn {
+      background: #2A1C68;
+      color: #FFD071;
+      border: 2px solid #5E48C4;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #5E48C4;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .nav-btn.finish-btn {
+      background: #FFD071;
+      color: #1A1A1A;
+      border-color: #FFD071;
+      animation: pulseFinish 1.6s infinite alternate;
+    }
+
+    @keyframes pulseFinish {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 113, 0.6); }
+      100% { transform: scale(1.05); box-shadow: 0 0 16px 4px rgba(255, 208, 113, 0.4); }
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2A1C68;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dot-indicator.active {
+      background: #FFD071;
+      width: 18px;
+      border-radius: 10px;
+    }
+
+    .spark-wavy-underline {
+      position: relative;
+      display: inline-block;
+      color: #5E48C4;
+    }
+    .spark-wavy-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      width: 100%;
+      height: 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 5 0, 10 2 T 20 2' fill='none' stroke='%23FFD071' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 20px 12px;
+    }
+
+    .quiz-option {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1A1A1A;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .quiz-option:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+      transform: translateX(2px);
+    }
+    .quiz-option.selected-correct {
+      background: #f0fdf4 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+    }
+    .quiz-option.selected-wrong {
+      background: #FFF0F1 !important;
+      border-color: #ED5661 !important;
+      color: #993040 !important;
+    }
+
+    .checkbox-card {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .checkbox-card:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+    }
+    .checkbox-card.checked {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .checkbox-box {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #5E48C4;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .checkbox-card.checked .checkbox-box {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .code-select, .code-input {
+      background: #1e293b;
+      color: #FFD071;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .code-select {
+      cursor: pointer;
+    }
+    .code-select:hover, .code-select:focus, .code-input:focus {
+      border-color: #59E4FB;
+      background: #0f172a;
+    }
+
+    .syntax-param {
+      padding: 2px 5px;
+      border-radius: 5px;
+      transition: all 0.2s ease;
+      display: inline-block;
+      cursor: pointer;
+    }
+    .syntax-param:hover {
+      background: rgba(255, 208, 113, 0.25);
+    }
+    .syntax-param-active {
+      background: #FFD071;
+      color: #1A1A1A !important;
+      font-weight: 800;
+      box-shadow: 0 0 10px rgba(255, 208, 113, 0.5);
+    }
+
+    .interp-pill {
+      background: #1e293b;
+      border: 2px solid #334155;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .interp-pill:hover {
+      border-color: #59E4FB;
+    }
+    .interp-pill.active-pill {
+      background: #FFD071;
+      border-color: #FFD071;
+      color: #1A1A1A;
+      box-shadow: 0 4px 12px rgba(255, 208, 113, 0.35);
+    }
+  </style>
+</head>
+
+<body>
+<div class="stage-wrapper">
+
+  <!-- TOP ALPHAGEN BRANDING BAR -->
+  <header class="w-full bg-alphagen-purpleDark px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white shadow-md rounded-2xl mb-3 border border-alphagen-purpleMid">
+    <div class="flex items-center gap-3">
+      <div class="bg-alphagen-yellow text-alphagen-nearBlack px-4 py-2 rounded-xl font-extrabold text-xs md:text-sm shadow-sm flex items-center gap-2">
+        <span class="tracking-wide">ALPHAGEN LEARNING</span>
+      </div>
+      <span class="font-extrabold text-base md:text-lg tracking-tight text-white">
+        Python OpenCV: Image Enhancement
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleAudio()" id="top-audio-btn" class="bg-alphagen-purple hover:bg-alphagen-purpleMid text-white p-2 rounded-lg transition-all" title="Toggle Sound">
+        <i class="fa-solid fa-volume-high text-base" id="sound-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1280x720 FIXED PRESENTATION STAGE -->
+  <div class="slide-stage">
+
+    <!-- Header Navigation Bar inside Stage -->
+    <header class="w-full bg-white border-b border-alphagen-purplePale px-6 py-2.5 flex items-center justify-between relative z-50">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-alphagen-purple flex items-center justify-center text-white text-xl shadow-md shadow-alphagen-purple/20">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base text-alphagen-purple tracking-tight">Image Enhancement OpenCV</h1>
+          <p class="text-xs font-semibold text-alphagen-yellowDark">Image Erosion, Kernels, Gaussian, Median &amp; Bilateral Blur</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5" id="header-dots-container"></div>
+
+      <div class="flex items-center gap-3">
+        <span id="slide-counter-pill" class="text-xs font-bold text-alphagen-purple bg-alphagen-purpleGhost px-3.5 py-1.5 rounded-full border border-alphagen-purplePale">
+          Slide 1 / 10
+        </span>
+
+        <select id="slide-dropdown" onchange="goToSlide(parseInt(this.value))" class="text-xs font-bold text-alphagen-nearBlack bg-alphagen-lightGrey hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer focus:outline-none focus:border-alphagen-purple transition max-w-[235px]">
+          <option value="1">1. Title: Image Enhancement</option>
+          <option value="2">2. Session Agenda</option>
+          <option value="3">3. Where Used in AI Systems</option>
+          <option value="4">4. What is a Kernel?</option>
+          <option value="5">5. Image Erosion &amp; Live Simulator</option>
+          <option value="6">6. Coding Challenge 1: Erode Image</option>
+          <option value="7">7. What Does Blurring Mean?</option>
+          <option value="8">8. Three Blurring Techniques Lab</option>
+          <option value="9">9. Coding Challenge 2: Blur Lab</option>
+          <option value="10">10. Final Quiz &amp; Celebrate!</option>
+        </select>
+
+        <button onclick="toggleAudio()" id="audio-btn" class="w-9 h-9 rounded-xl bg-alphagen-purpleGhost hover:bg-alphagen-purplePale text-alphagen-purple border border-alphagen-purplePale flex items-center justify-center text-sm transition btn-interactive" title="Toggle Sound">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= SLIDE 1: TITLE SCREEN ================= -->
+    <div id="slide-1" class="slide-panel active justify-center items-center text-center">
+      <div class="inline-flex items-center gap-2 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale text-alphagen-purple text-xs font-extrabold px-6 py-2 rounded-full mb-6 tracking-wider uppercase">
+        <i class="fa-solid fa-wand-magic-sparkles text-alphagen-yellowDark"></i> PYTHON OPENCV
+      </div>
+
+      <h1 class="text-5xl md:text-6xl font-extrabold text-alphagen-nearBlack mb-10 tracking-tight leading-tight max-w-4xl">
+        Python OpenCV: <br><span class="spark-wavy-underline">Image Enhancement</span>
+      </h1>
+
+      <button onclick="nextSlide(); playSound('pop')" class="bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold text-xl px-12 py-5 rounded-2xl shadow-xl btn-interactive flex items-center gap-3">
+        <span>Start Exploring</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- ================= SLIDE 2: SESSION AGENDA ================= -->
+    <div id="slide-2" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Lesson Roadmap</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Session Agenda</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-8 my-auto items-stretch">
+        <!-- Item 1: Eroding -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-8 flex flex-col justify-center shadow-sm">
+          <div class="w-14 h-14 rounded-2xl bg-alphagen-purple text-white font-extrabold text-2xl flex items-center justify-center mb-5 shadow">1</div>
+          <h3 class="font-extrabold text-2xl text-alphagen-purple mb-3">Eroding an Image</h3>
+          <p class="text-base text-alphagen-darkGrey font-medium leading-relaxed">
+            Learn how to shrink objects in a picture, thin out edges, and scrub away tiny specks or visual noise using a NumPy kernel.
+          </p>
+        </div>
+
+        <!-- Item 2: Blurring -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-8 flex flex-col justify-center shadow-sm">
+          <div class="w-14 h-14 rounded-2xl bg-alphagen-yellow text-alphagen-nearBlack font-extrabold text-2xl flex items-center justify-center mb-5 shadow">2</div>
+          <h3 class="font-extrabold text-2xl text-alphagen-nearBlack mb-3">Blurring an Image</h3>
+          <p class="text-base text-alphagen-darkGrey font-medium leading-relaxed">
+            Learn how to smooth out rough details and reduce camera grain using Gaussian, Median, and Bilateral blur techniques.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: WHERE ARE THESE CONCEPTS USED IN AI SYSTEMS? ================= -->
+    <div id="slide-3" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Real-World Applications</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Where Are These Concepts Used in AI Systems?</h2>
+      </div>
+
+      <div class="grid grid-cols-4 gap-5 my-auto items-stretch">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-purple text-white text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-broom"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-purple mb-2">Cleaning Camera Noise</h3>
+            <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              Low-light security and phone cameras produce grainy dots. Blurring and erosion wipe away random static before an AI analyzes the scene.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-yellow text-alphagen-nearBlack text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-object-ungroup"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-nearBlack mb-2">Separating Touching Objects</h3>
+            <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              In factory conveyor belts or medical cell scans, erosion shrinks object borders so an AI can count two touching items separately.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-cyan text-alphagen-nearBlack text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-cyanDark mb-2">Privacy &amp; Face Blur</h3>
+            <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+              Street-view mapping cars and video platforms automatically blur faces and license plates to protect people's privacy.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-alphagen-coral text-white text-xl flex items-center justify-center mb-4 shadow">
+              <i class="fa-solid fa-road"></i>
+            </div>
+            <h3 class="font-extrabold text-lg text-alphagen-yellow mb-2">Edge &amp; Lane Detection</h3>
+            <p class="text-xs text-slate-300 font-medium leading-relaxed">
+              Self-driving cars blur asphalt texture first so small pebbles don't confuse the AI when finding white highway lane lines.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: PART 1 - WHAT IS A KERNEL? ================= -->
+    <div id="slide-4" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 1: Image Erosion — Core Concept</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">First: What is a Kernel?</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Left: Visual Interactive Kernel Grid (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-table-cells mr-1"></i> Structuring Element</span>
+            <select id="s4-kernel-size" onchange="renderS4KernelGrid()" class="code-select bg-alphagen-purple text-white border-alphagen-purple text-xs py-1 px-2.5">
+              <option value="3">3 × 3 Kernel</option>
+              <option value="5" selected>5 × 5 Kernel</option>
+              <option value="7">7 × 7 Kernel</option>
+            </select>
+          </div>
+
+          <!-- Dynamic Matrix Visualization -->
+          <div class="my-auto flex flex-col items-center justify-center w-full">
+            <div id="s4-kernel-grid" class="grid gap-1.5 p-3 bg-slate-900 rounded-2xl border-2 border-alphagen-purple shadow-lg"></div>
+            <span id="s4-kernel-label" class="mt-2.5 text-xs font-mono font-bold text-alphagen-purple">
+              np.ones((5, 5), np.uint8) → 25 cells filled with 1s
+            </span>
+          </div>
+
+          <div class="w-full bg-white p-2.5 rounded-xl border border-alphagen-purplePale text-center text-xs font-bold text-alphagen-darkGrey">
+            Think of a kernel as a <span class="text-alphagen-purple font-extrabold">tiny sliding stamp or brush</span> that scans every pixel!
+          </div>
+        </div>
+
+        <!-- Right: Clear Explanation & NumPy Connection (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl">
+          <div class="space-y-4">
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <h3 class="text-alphagen-yellow font-extrabold text-base mb-1.5">
+                <i class="fa-solid fa-border-all mr-1.5"></i> What Does a Kernel Do?
+              </h3>
+              <p class="text-xs md:text-sm text-slate-200 leading-relaxed">
+                A <strong>kernel</strong> is a small square or rectangular grid of numbers (like <code class="font-mono text-cyan-300">5 × 5</code>) that slides over your image one pixel at a time. It tells OpenCV <strong>how many neighboring pixels to look at</strong> when shrinking or smoothing an object.
+              </p>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 font-mono text-xs leading-loose space-y-1.5">
+              <div class="text-slate-400"># Import NumPy to build fast number grids</div>
+              <div><span class="text-purple-400 font-bold">import</span> <span class="text-cyan-300 font-bold">numpy</span> <span class="text-purple-400 font-bold">as</span> <span class="text-yellow-300 font-bold">np</span></div>
+              <div class="pt-1 text-slate-400"># Create a 5x5 grid filled with 1s</div>
+              <div>
+                kernel = np.<span class="text-yellow-300 font-bold">ones</span>(<span class="text-cyan-300">(5, 5)</span>, <span class="text-emerald-300">np.uint8</span>)
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/95 p-3.5 rounded-2xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+            <strong class="text-alphagen-cyan"><i class="fa-solid fa-lightbulb mr-1"></i> Why <code class="font-mono">np.uint8</code>?</strong> Image pixels store whole numbers from <strong>0 to 255</strong> (8-bit unsigned integers). Matching <code class="font-mono text-emerald-300">np.uint8</code> keeps pixel math super fast!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 5: PART 1 - IMAGE EROSION CODE & INTERACTIVE SIMULATOR ================= -->
+    <div id="slide-5" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 1: Image Erosion — Interactive Lab</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Shrinking Edges with <code class="font-mono">cv2.erode()</code></h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <!-- Left: Focused Code Snippet with Comments for Covered Steps + Clickable Parts + Dropdowns (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <!-- Clickable Syntax Breakdown Bar -->
+            <div class="bg-slate-950 px-3 py-2 rounded-xl border border-slate-700 mb-2.5 font-mono text-xs text-slate-300">
+              <span class="text-slate-500 text-[10px] uppercase block mb-0.5">Click any part of the code to inspect it:</span>
+              <span id="syn-s5-out" onclick="inspectErodePart('out')" class="syntax-param text-emerald-300">eroded_image</span> =
+              <span id="syn-s5-fn" onclick="inspectErodePart('fn')" class="syntax-param syntax-param-active text-amber-300">cv2.erode</span>(<span id="syn-s5-img" onclick="inspectErodePart('img')" class="syntax-param text-slate-200">image</span>,
+              <span id="syn-s5-ker" onclick="inspectErodePart('ker')" class="syntax-param text-cyan-300">kernel</span>,
+              <span id="syn-s5-iter" onclick="inspectErodePart('iter')" class="syntax-param text-pink-300">iterations=1</span>)
+            </div>
+
+            <!-- Clean Focused Code Block (Covered concepts in plain words as comments!) -->
+            <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 font-mono text-xs leading-loose space-y-1.5 mb-2.5">
+              <div class="text-slate-400"># Import OpenCV and NumPy libraries</div>
+              <div class="text-slate-400"># Read the input image from your folder</div>
+              <div class="pt-1 border-t border-slate-800 flex items-center flex-wrap gap-1.5">
+                <span onclick="inspectErodePart('ker')" class="cursor-pointer underline decoration-dotted text-cyan-300 font-bold">kernel</span> = np.ones((
+                <select id="s5-kernel-select" onchange="onErodeParamChange()" class="code-select">
+                  <option value="3">3, 3</option>
+                  <option value="5" selected>5, 5</option>
+                  <option value="7">7, 7</option>
+                </select>
+                ), np.uint8)
+              </div>
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span onclick="inspectErodePart('out')" class="cursor-pointer underline decoration-dotted text-emerald-300">eroded_image</span> =
+                <span onclick="inspectErodePart('fn')" class="cursor-pointer underline decoration-dotted text-yellow-300 font-bold">cv2.erode</span>(
+                <span onclick="inspectErodePart('img')" class="cursor-pointer underline decoration-dotted text-slate-200">image</span>,
+                <span onclick="inspectErodePart('ker')" class="cursor-pointer underline decoration-dotted text-cyan-300">kernel</span>,
+                <span onclick="inspectErodePart('iter')" class="cursor-pointer underline decoration-dotted text-pink-300">iterations</span>=
+                <select id="s5-iter-select" onchange="onErodeParamChange()" class="code-select">
+                  <option value="1" selected>1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                </select>
+                )
+              </div>
+              <div class="pt-1 border-t border-slate-800 text-slate-400"># Save and display both Original and Eroded images</div>
+            </div>
+
+            <!-- Explanation Box -->
+            <div id="explain-s5" class="bg-slate-950/95 p-3 rounded-xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+              <strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> cv2.erode():</strong> A function that shrinks bright objects in an image—like rubbing out the outer edges of objects and removing tiny specks!
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Document Portrait Visual + Run Simulation Button (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span id="s5-preview-label" class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-image mr-1"></i> Original Portrait</span>
+            <span id="s5-param-badge" class="text-[11px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">Kernel (5,5) | Iter 1</span>
+          </div>
+
+          <div class="my-auto flex items-center justify-center w-full h-[230px] bg-white rounded-2xl border border-alphagen-purplePale p-2 relative overflow-hidden">
+            <canvas id="canvas-s5-erode" width="320" height="210" class="rounded-xl border-2 border-slate-700 shadow-md"></canvas>
+          </div>
+
+          <div class="w-full flex items-center gap-2.5">
+            <button onclick="runErodeSimulation()" id="s5-run-btn" class="flex-1 bg-alphagen-purple hover:bg-alphagen-purpleDark text-white font-extrabold text-xs py-2.5 px-4 rounded-xl shadow btn-interactive flex items-center justify-center gap-2">
+              <i class="fa-solid fa-play text-alphagen-yellow"></i>
+              <span>Run Simulation</span>
+            </button>
+            <button onclick="resetErodeSimulation()" class="bg-white hover:bg-slate-100 text-alphagen-nearBlack border border-alphagen-purplePale font-bold text-xs py-2.5 px-3 rounded-xl btn-interactive" title="Reset to Original">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: CODING CHALLENGE 1 - IMAGE EROSION ================= -->
+    <div id="slide-6" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Coding Challenge 1</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-2">Erode an Image &amp; Test Kernel Effects</h2>
+      </div>
+
+      <div class="max-w-3xl w-full mx-auto bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between my-auto shadow-sm">
+        <div>
+          <h3 class="font-extrabold text-sm text-alphagen-purple uppercase tracking-wider mb-3.5">
+            <i class="fa-solid fa-list-check mr-1.5"></i> Challenge 1 Checklist
+          </h3>
+
+          <div class="space-y-3 text-sm">
+            <div class="checkbox-card" id="ch1-1" onclick="toggleChallengeCheck('ch1-1', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">1. Import OpenCV and NumPy, then load a portrait or object image from your folder</span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-2" onclick="toggleChallengeCheck('ch1-2', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">2. Create a <code class="font-mono text-purple-700">(5, 5)</code> NumPy kernel and erode the image with <code class="font-mono text-purple-700">iterations=1</code></span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-3" onclick="toggleChallengeCheck('ch1-3', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">3. Change the kernel size to <code class="font-mono text-purple-700">(7, 7)</code> and increase iterations to <code class="font-mono text-purple-700">2</code> — observe how edges shrink further</span>
+            </div>
+
+            <div class="checkbox-card" id="ch1-4" onclick="toggleChallengeCheck('ch1-4', 'ch1', 4)">
+              <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+              <span class="font-bold text-alphagen-nearBlack">4. Save the eroded output image to your folder and display both windows side by side</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ch1-status" class="mt-4 p-3 bg-white border border-alphagen-purplePale rounded-2xl text-sm font-bold text-alphagen-purple text-center">
+          Progress: <span id="ch1-count" class="text-alphagen-yellowDark font-extrabold">0 / 4</span> Completed
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: PART 2 - WHAT DOES BLURRING MEAN & THREE TECHNIQUES ================= -->
+    <div id="slide-7" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Part 2: Image Blurring</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What Does Blurring an Image Mean?</h2>
+      </div>
+
+      <div class="flex flex-col justify-between my-auto gap-5">
+        <!-- Top Definition Banner -->
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex items-center justify-between gap-6 shadow-lg">
+          <div class="space-y-1.5">
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-[11px] font-extrabold px-3 py-0.5 rounded-full uppercase">Core Concept</span>
+            <h3 class="text-xl font-extrabold text-white">Reducing Detail &amp; Sharpness to Smooth an Image</h3>
+            <p class="text-xs md:text-sm text-slate-300 leading-relaxed max-w-3xl">
+              <strong>Image Blur</strong> softens harsh pixel transitions by blending neighboring pixels together. We use it to <strong>reduce camera noise</strong>, smooth rough textures, and prepare images before AI feature extraction!
+            </p>
+          </div>
+          <div class="w-16 h-16 rounded-2xl bg-alphagen-purple flex items-center justify-center text-alphagen-yellow text-3xl shrink-0 shadow">
+            <i class="fa-solid fa-droplet"></i>
+          </div>
+        </div>
+
+        <!-- Three Techniques Overview Cards -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-alphagen-purple mb-3">
+            <i class="fa-solid fa-layer-group mr-1.5"></i> Three Blurring Techniques We Will Cover:
+          </h4>
+          <div class="grid grid-cols-3 gap-5">
+            <!-- 1. Gaussian Blur -->
+            <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="w-11 h-11 rounded-2xl bg-alphagen-purple text-white font-extrabold text-lg flex items-center justify-center mb-3 shadow">1</div>
+                <h3 class="font-extrabold text-lg text-alphagen-purple mb-1.5">Gaussian Blur</h3>
+                <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+                  Smooths an image using a <strong>weighted average</strong> (bell-curve weights) so center neighbors count more than outer ones.
+                </p>
+              </div>
+              <div class="mt-3 pt-2 border-t border-alphagen-purplePale text-[11px] font-mono font-bold text-alphagen-purple">
+                cv2.GaussianBlur()
+              </div>
+            </div>
+
+            <!-- 2. Median Blur -->
+            <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="w-11 h-11 rounded-2xl bg-alphagen-yellow text-alphagen-nearBlack font-extrabold text-lg flex items-center justify-center mb-3 shadow">2</div>
+                <h3 class="font-extrabold text-lg text-alphagen-nearBlack mb-1.5">Median Blur</h3>
+                <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+                  Replaces each pixel with the <strong>middle (median) value</strong> of its neighbors—ideal for wiping out speckled salt-and-pepper noise!
+                </p>
+              </div>
+              <div class="mt-3 pt-2 border-t border-alphagen-yellowDark/40 text-[11px] font-mono font-bold text-alphagen-nearBlack">
+                cv2.medianBlur()
+              </div>
+            </div>
+
+            <!-- 3. Bilateral Blur -->
+            <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-3xl p-5 flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="w-11 h-11 rounded-2xl bg-alphagen-cyan text-alphagen-nearBlack font-extrabold text-lg flex items-center justify-center mb-3 shadow">3</div>
+                <h3 class="font-extrabold text-lg text-alphagen-cyanDark mb-1.5">Bilateral Blur</h3>
+                <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">
+                  Smooths flat surfaces while <strong>keeping sharp object edges crisp</strong> by checking both distance and color difference.
+                </p>
+              </div>
+              <div class="mt-3 pt-2 border-t border-alphagen-cyanDark/20 text-[11px] font-mono font-bold text-alphagen-cyanDark">
+                cv2.bilateralFilter()
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: THREE BLURRING TECHNIQUES INTERACTIVE LAB (LIKE SLIDE 8 INTERPOLATION) ================= -->
+    <div id="slide-8" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Interactive Blur Explorer</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Comparing Blurring Techniques in OpenCV</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <!-- Left: 3 Toggle Tabs + Clickable Syntax + Focused Code + Explanation (7 cols) -->
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <!-- 3 Interactive Toggle Tabs -->
+            <div class="grid grid-cols-3 gap-2.5 mb-2.5">
+              <button onclick="selectBlurMethod('gaussian')" id="blur-tab-gaussian" class="interp-pill active-pill">1. Gaussian Blur</button>
+              <button onclick="selectBlurMethod('median')" id="blur-tab-median" class="interp-pill">2. Median Blur</button>
+              <button onclick="selectBlurMethod('bilateral')" id="blur-tab-bilateral" class="interp-pill">3. Bilateral Blur</button>
+            </div>
+
+            <!-- Syntax Box -->
+            <div class="bg-slate-950 px-3 py-2 rounded-xl border border-slate-700 mb-2 font-mono text-xs text-slate-300" id="s8-blur-syntax">
+              <span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+              blurred = <span onclick="inspectBlurParam('fn')" class="syntax-param syntax-param-active text-amber-300">cv2.GaussianBlur</span>(<span onclick="inspectBlurParam('img')" class="syntax-param text-slate-200">image</span>, <span onclick="inspectBlurParam('p1')" class="syntax-param text-cyan-300">kernel_size</span>, <span onclick="inspectBlurParam('p2')" class="syntax-param text-pink-300">sigmaX</span>)
+            </div>
+
+            <!-- Focused Code Snippet (Covered concepts in plain comments) -->
+            <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[11px] leading-relaxed space-y-1 mb-2" id="s8-blur-code">
+              <div class="text-slate-400"># Import OpenCV and read the landscape image</div>
+              <div>kernel_size = <span class="text-cyan-300 font-bold">(5, 5)</span> &nbsp;&nbsp;<span class="text-slate-400"># Width &amp; height of blur kernel (odd numbers)</span></div>
+              <div>sigmaX = <span class="text-pink-300 font-bold">0</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># Spread radius (0 lets OpenCV auto-calculate)</span></div>
+              <div>blurred_image = cv2.<span class="text-yellow-300 font-bold">GaussianBlur</span>(image, kernel_size, sigmaX)</div>
+            </div>
+
+            <!-- How It Works + Parameter Explanation -->
+            <div id="s8-blur-explain" class="bg-slate-950/95 p-2.5 rounded-xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed space-y-1">
+              <div id="s8-blur-how">
+                <strong class="text-alphagen-yellow">How it works:</strong> Replaces each pixel with a <strong>weighted average</strong> of its neighbors using a bell-shaped Gaussian curve so the image smooths naturally.
+              </div>
+              <div id="s8-blur-param-detail" class="text-[11px] text-slate-300 pt-1 border-t border-slate-800">
+                <strong class="text-cyan-300">Tip:</strong> Click any parameter in the syntax box above to see what it controls!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Original vs Blurred Visual Preview + Best Image Type Pointer (5 cols) -->
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-eye mr-1"></i> Before vs After</span>
+            <span id="s8-blur-badge" class="text-[11px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">Landscape Photo</span>
+          </div>
+
+          <!-- Side by Side Canvas Preview -->
+          <div class="my-auto grid grid-cols-2 gap-2.5 w-full bg-white p-2.5 rounded-2xl border border-alphagen-purplePale">
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s8-blur-orig" width="195" height="145" class="w-full rounded-xl border border-slate-400 shadow-sm"></canvas>
+              <span class="text-[11px] font-bold text-alphagen-darkGrey mt-1">Original Image</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <canvas id="canvas-s8-blur-out" width="195" height="145" class="w-full rounded-xl border-2 border-alphagen-purple shadow-sm"></canvas>
+              <span id="s8-blur-out-label" class="text-[11px] font-extrabold text-alphagen-purple mt-1">Gaussian Blurred</span>
+            </div>
+          </div>
+
+          <!-- Best Image Type Pointer -->
+          <div id="s8-blur-imagetype" class="w-full bg-white p-3 rounded-xl border-2 border-alphagen-purple text-xs text-alphagen-nearBlack leading-snug">
+            <strong class="text-alphagen-purple"><i class="fa-solid fa-image mr-1"></i> Best Image Type:</strong> <strong>Scenic landscapes &amp; general photos</strong> — ideal when you want soft, overall smoothing before edge or feature detection.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 9: CODING CHALLENGE 2 - IMAGE BLURRING LAB ================= -->
+    <div id="slide-9" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Coding Challenge 2</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Apply Each Blur on Its Matching Image Type &amp; Tune Values</h2>
+      </div>
+
+      <div class="grid grid-cols-3 gap-5 my-auto items-stretch">
+        <!-- Card 1: Gaussian Blur -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-purple text-white text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">1. GAUSSIAN BLUR</span>
+            <h3 class="font-extrabold text-base text-alphagen-purple mt-2 mb-2">Landscape / Scenery Image</h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="ch2a-1" onclick="toggleChallengeCheck('ch2a-1', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Read a <strong>landscape or scenery photo</strong> and apply Gaussian Blur with <code class="font-mono text-purple-700">(5, 5)</code> and <code class="font-mono text-purple-700">sigmaX=0</code></span>
+              </div>
+              <div class="checkbox-card" id="ch2a-2" onclick="toggleChallengeCheck('ch2a-2', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Change kernel size to <code class="font-mono text-purple-700">(15, 15)</code> and <code class="font-mono text-purple-700">sigmaX=5</code> — observe how much softer the scenery becomes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 p-2 bg-white border border-alphagen-purplePale rounded-xl text-[11px] font-bold text-alphagen-purple text-center">
+            Use a natural scenery image!
+          </div>
+        </div>
+
+        <!-- Card 2: Median Blur -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">2. MEDIAN BLUR</span>
+            <h3 class="font-extrabold text-base text-alphagen-nearBlack mt-2 mb-2">Freckled / Speckled Noise Image</h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="ch2b-1" onclick="toggleChallengeCheck('ch2b-1', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Read a <strong>freckled face or salt-and-pepper noisy image</strong> and apply Median Blur with <code class="font-mono text-purple-700">ksize=5</code></span>
+              </div>
+              <div class="checkbox-card" id="ch2b-2" onclick="toggleChallengeCheck('ch2b-2', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Change <code class="font-mono text-purple-700">ksize</code> from <code class="font-mono text-purple-700">5</code> to <code class="font-mono text-purple-700">11</code> — observe how speckles disappear</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 p-2 bg-white border border-alphagen-yellowDark rounded-xl text-[11px] font-bold text-alphagen-nearBlack text-center">
+            Use a speckled / freckled image!
+          </div>
+        </div>
+
+        <!-- Card 3: Bilateral Blur -->
+        <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-3xl p-4 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-cyan text-alphagen-nearBlack text-[11px] font-extrabold px-3 py-1 rounded-full uppercase">3. BILATERAL BLUR</span>
+            <h3 class="font-extrabold text-base text-alphagen-cyanDark mt-2 mb-2">Textured Stones / Sharp Edges</h3>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="ch2c-1" onclick="toggleChallengeCheck('ch2c-1', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Read a <strong>stones or sharp-edged object photo</strong> and apply Bilateral Filter with <code class="font-mono text-purple-700">d=9, sigmaColor=75, sigmaSpace=75</code></span>
+              </div>
+              <div class="checkbox-card" id="ch2c-2" onclick="toggleChallengeCheck('ch2c-2', 'ch2', 6)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">Increase <code class="font-mono text-purple-700">sigmaColor</code> &amp; <code class="font-mono text-purple-700">sigmaSpace</code> to <code class="font-mono text-purple-700">150</code> — observe smooth surfaces with crisp stone outlines!</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2 p-2 bg-white border border-alphagen-cyanDark/30 rounded-xl text-[11px] font-bold text-alphagen-cyanDark text-center">
+            Use a stones / sharp-edge image!
+          </div>
+        </div>
+      </div>
+
+      <div id="ch2-status" class="p-2.5 bg-alphagen-purpleGhost border border-alphagen-purplePale rounded-2xl text-xs font-bold text-alphagen-purple text-center">
+        Challenge 2 Lab Tasks: <span id="ch2-count" class="text-alphagen-yellowDark font-extrabold">0 / 6</span> Completed
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 10: FINAL QUIZ & CELEBRATE ================= -->
+    <div id="slide-10" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Final Knowledge Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Final Quiz</h2>
+      </div>
+
+      <div class="space-y-3.5 my-auto">
+        <!-- Question 1: Kernel creation in NumPy -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">1. Which NumPy line creates a 5×5 kernel grid filled with ones for erosion?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 font-mono">np.ones((5, 5), np.uint8)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">cv2.kernel(5, 5)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono">np.blur((5, 5))</button>
+          </div>
+        </div>
+
+        <!-- Question 2: Median Blur for salt-and-pepper noise -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">2. Which blurring technique is best for removing salt-and-pepper (speckled) noise?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">cv2.GaussianBlur()</button>
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-4 py-2 font-mono">cv2.medianBlur()</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-mono">cv2.erode()</button>
+          </div>
+        </div>
+
+        <!-- Question 3: Bilateral Blur edge preservation -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">3. Which blur smooths flat surfaces while keeping sharp object edges intact?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-bold">Gaussian Blur</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-4 py-2 font-bold">Median Blur</button>
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-4 py-2 font-bold">Bilateral Blur</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grand Celebration Button -->
+      <div>
+        <button onclick="triggerGrandCelebration()" class="w-full bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold py-3.5 rounded-2xl text-base btn-interactive shadow-lg flex items-center justify-center gap-3">
+          <i class="fa-solid fa-trophy text-alphagen-purple text-xl"></i>
+          <span>Celebrate</span>
+          <span>🎉</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation Control Bar -->
+  <div class="nav-bar">
+    <button id="prev-btn" class="nav-btn btn-interactive" onclick="prevSlide()" disabled>
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Previous</span>
+    </button>
+
+    <span class="text-xs font-semibold text-white/90">
+      Use Arrow Keys (← / →) or buttons to navigate slides
+    </span>
+
+    <button id="next-btn" class="nav-btn btn-interactive" onclick="handleNextOrFinish()">
+      <span id="next-btn-text">Next</span>
+      <i id="next-btn-icon" class="fa-solid fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ================= JAVASCRIPT SYSTEM ================= -->
+<script>
+let currentSlide = 1;
+const totalSlides = 10;
+let soundEnabled = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+/* Web Audio Synthesizer */
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(523, now);
+      o.frequency.exponentialRampToValueAtTime(659, now + 0.15);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      o.start();
+      o.stop(now + 0.3);
+    } else if (type === 'wrong') {
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(180, now);
+      o.frequency.linearRampToValueAtTime(110, now + 0.2);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      o.start();
+      o.stop(now + 0.25);
+    } else {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(360, now);
+      o.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      o.start();
+      o.stop(now + 0.08);
+    }
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  const iconHtml = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+  const topAudioBtn = document.getElementById('top-audio-btn');
+  const stageAudioBtn = document.getElementById('audio-btn');
+  if (topAudioBtn) topAudioBtn.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high text-base"></i>' : '<i class="fa-solid fa-volume-xmark text-base"></i>';
+  if (stageAudioBtn) stageAudioBtn.innerHTML = iconHtml;
+}
+
+/* Confetti Celebrations */
+function triggerSuccessConfetti() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+  }
+}
+
+function triggerGrandCelebration() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 150,
+      spread: 90,
+      origin: { y: 0.5 },
+      colors: ['#5E48C4', '#FFD071', '#59E4FB', '#ED5661', '#10B981']
+    });
+    setTimeout(() => {
+      confetti({ particleCount: 90, angle: 60, spread: 55, origin: { x: 0 } });
+      confetti({ particleCount: 90, angle: 120, spread: 55, origin: { x: 1 } });
+    }, 250);
+  }
+}
+
+/* Navigation System */
+function initHeaderDots() {
+  const c = document.getElementById('header-dots-container');
+  if (!c) return;
+  c.innerHTML = '';
+  for (let i = 1; i <= totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot-indicator ' + (i === 1 ? 'active' : '');
+    d.onclick = () => goToSlide(i);
+    c.appendChild(d);
+  }
+}
+
+function updateSlideDisplay() {
+  document.querySelectorAll('.slide-panel').forEach((p, i) => p.classList.toggle('active', i + 1 === currentSlide));
+  document.querySelectorAll('.dot-indicator').forEach((d, i) => d.classList.toggle('active', i + 1 === currentSlide));
+
+  const counterPill = document.getElementById('slide-counter-pill');
+  const dropdown = document.getElementById('slide-dropdown');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const nextBtnText = document.getElementById('next-btn-text');
+  const nextBtnIcon = document.getElementById('next-btn-icon');
+
+  if (counterPill) counterPill.innerText = `Slide ${currentSlide} / ${totalSlides}`;
+  if (dropdown) dropdown.value = currentSlide;
+  if (prevBtn) prevBtn.disabled = currentSlide === 1;
+
+  if (nextBtn && nextBtnText && nextBtnIcon) {
+    if (currentSlide === totalSlides) {
+      nextBtnText.innerText = 'End & Celebrate';
+      nextBtnIcon.className = 'fa-solid fa-flag-checkered';
+      nextBtn.classList.add('finish-btn');
+    } else {
+      nextBtnText.innerText = 'Next';
+      nextBtnIcon.className = 'fa-solid fa-arrow-right';
+      nextBtn.classList.remove('finish-btn');
+    }
+  }
+}
+
+function handleNextOrFinish() {
+  if (currentSlide === totalSlides) {
+    triggerGrandCelebration();
+  } else {
+    nextSlide();
+  }
+}
+
+function nextSlide() {
+  if (currentSlide < totalSlides) {
+    currentSlide++;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function prevSlide() {
+  if (currentSlide > 1) {
+    currentSlide--;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function goToSlide(n) {
+  if (n >= 1 && n <= totalSlides) {
+    currentSlide = n;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function fitStageToScreen() {
+  const stage = document.querySelector('.slide-stage');
+  const nav = document.querySelector('.nav-bar');
+  if (!stage) return;
+  const availableWidth = window.innerWidth - 32;
+  if (availableWidth < 1280) {
+    const scale = availableWidth / 1280;
+    stage.style.transform = `scale(${scale})`;
+    stage.style.marginBottom = `-${720 * (1 - scale)}px`;
+    if (nav) nav.style.transform = `scale(${scale})`;
+  } else {
+    stage.style.transform = 'none';
+    stage.style.marginBottom = '0px';
+    if (nav) nav.style.transform = 'none';
+  }
+}
+
+/* ================= SLIDE 4: INTERACTIVE KERNEL MATRIX ================= */
+function renderS4KernelGrid() {
+  playSound('pop');
+  const size = parseInt(document.getElementById('s4-kernel-size').value) || 5;
+  const grid = document.getElementById('s4-kernel-grid');
+  const label = document.getElementById('s4-kernel-label');
+  if (!grid) return;
+
+  grid.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
+  grid.innerHTML = '';
+
+  const cellSize = size === 7 ? 'w-6 h-6 text-[10px]' : size === 5 ? 'w-8 h-8 text-xs' : 'w-11 h-11 text-sm';
+  const mid = Math.floor(size / 2);
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const isCenter = r === mid && c === mid;
+      const cell = document.createElement('div');
+      cell.className = `${cellSize} rounded-lg font-mono font-extrabold flex items-center justify-center ${
+        isCenter
+          ? 'bg-alphagen-yellow text-alphagen-nearBlack ring-2 ring-white'
+          : 'bg-alphagen-purple text-white border border-alphagen-purpleMid'
+      }`;
+      cell.innerText = '1';
+      grid.appendChild(cell);
+    }
+  }
+
+  if (label) {
+    label.innerText = `np.ones((${size}, ${size}), np.uint8) → ${size * size} cells filled with 1s`;
+  }
+}
+
+/* ================= SLIDE 5: IMAGE EROSION INSPECTOR & SIMULATION ================= */
+let isErodeSimulated = false;
+
+function inspectErodePart(part) {
+  playSound('pop');
+  document.querySelectorAll('#slide-5 .syntax-param').forEach(el => el.classList.remove('syntax-param-active'));
+  const span = document.getElementById(`syn-s5-${part}`);
+  if (span) span.classList.add('syntax-param-active');
+
+  const descriptions = {
+    out: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> eroded_image:</strong> The new output variable storing your image after outer edges have been shrunk.',
+    fn: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> cv2.erode():</strong> A function that shrinks bright objects in an image—like rubbing out the outer edges of objects and removing tiny specks!',
+    img: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> image:</strong> The input image on which you want to perform the erosion.',
+    ker: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> kernel:</strong> A small matrix (like <code class="font-mono text-cyan-300">(5, 5)</code> or <code class="font-mono text-cyan-300">(7, 7)</code>) that defines how aggressively edges are eroded. Larger kernels erode more!',
+    iter: '<strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> iterations:</strong> Indicates how many times the erosion operation should be repeated. Higher iterations shrink edges and thicken dark areas even more!'
+  };
+  document.getElementById('explain-s5').innerHTML = descriptions[part];
+}
+
+function drawPortraitForErosion(eroded, kernelSize, iterations) {
+  const canvas = document.getElementById('canvas-s5-erode');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // Light sky-blue studio backdrop matching the PDF portrait
+  ctx.fillStyle = '#B8D4E3';
+  ctx.fillRect(0, 0, w, h);
+
+  // Calculate erosion strength when simulated
+  const strength = eroded ? (kernelSize - 2) * 0.85 + iterations * 1.8 : 0;
+
+  ctx.save();
+  if (eroded) {
+    // Apply painterly block-erosion effect matching the PDF Eroded Image
+    ctx.filter = `contrast(${108 + iterations * 6}%) blur(${Math.min(2.6, strength * 0.25)}px)`;
+  }
+
+  // Yellow sweater torso (erodes inward slightly when eroded=true)
+  const sweaterInset = strength * 1.1;
+  ctx.fillStyle = '#E5A93B';
+  ctx.beginPath();
+  ctx.moveTo(85 + sweaterInset, h);
+  ctx.quadraticCurveTo(105 + sweaterInset, 125 + sweaterInset * 0.4, 152, 118);
+  ctx.quadraticCurveTo(188 - sweaterInset * 0.5, 132, 192 - sweaterInset, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Curly dark hair puffs (dark regions expand/blockify during erosion of bright background!)
+  const puffRadius = 22 + strength * 1.35;
+  const hairCoords = [
+    [122, 65], [140, 44], [166, 40], [188, 52], [198, 76],
+    [112, 92], [122, 115], [195, 102], [188, 125], [154, 36]
+  ];
+  ctx.fillStyle = '#151519';
+  hairCoords.forEach(([hx, hy]) => {
+    ctx.beginPath();
+    ctx.arc(hx, hy, puffRadius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Loose wispy curls (eroded away when eroded=true!)
+  if (!eroded) {
+    ctx.strokeStyle = '#1d1d22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(96, 82, 14, 0.4, 2.7);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(212, 88, 13, 2.5, 5.2);
+    ctx.stroke();
+  }
+
+  // Face oval (shrinks slightly inward when eroded)
+  const faceRx = Math.max(18, 28 - strength * 0.75);
+  const faceRy = Math.max(24, 35 - strength * 0.75);
+  ctx.fillStyle = '#D99B78';
+  ctx.beginPath();
+  ctx.ellipse(158, 82, faceRx, faceRy, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Thickened eyebrows (dark pixels expand under erosion!)
+  ctx.strokeStyle = '#181414';
+  ctx.lineWidth = 2.5 + strength * 0.55;
+  ctx.beginPath();
+  ctx.moveTo(138, 70);
+  ctx.quadraticCurveTo(146, 65, 153, 69);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(163, 68);
+  ctx.quadraticCurveTo(171, 63, 179, 67);
+  ctx.stroke();
+
+  // Tinted round sunglasses
+  const glassR = Math.max(8, 11 - strength * 0.25);
+  ctx.fillStyle = 'rgba(205, 92, 42, 0.78)';
+  ctx.strokeStyle = eroded ? '#3b2316' : '#F3E3D3';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(146, 77, glassR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(171, 75, glassR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lips
+  ctx.fillStyle = eroded ? '#7c3339' : '#B96468';
+  ctx.beginPath();
+  ctx.ellipse(161, 99, 8 + strength * 0.2, 3.5 + strength * 0.2, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Status Tag overlay
+  ctx.fillStyle = eroded ? 'rgba(94, 72, 196, 0.92)' : 'rgba(15, 23, 42, 0.82)';
+  ctx.fillRect(10, 10, eroded ? 172 : 126, 24);
+  ctx.fillStyle = eroded ? '#FFD071' : '#ffffff';
+  ctx.font = 'bold 11px Fira Code, monospace';
+  ctx.fillText(eroded ? `Eroded (${kernelSize}x${kernelSize}, i=${iterations})` : 'Original Image', 16, 26);
+}
+
+function onErodeParamChange() {
+  const k = parseInt(document.getElementById('s5-kernel-select').value);
+  const it = parseInt(document.getElementById('s5-iter-select').value);
+  document.getElementById('s5-param-badge').innerText = `Kernel (${k},${k}) | Iter ${it}`;
+  if (isErodeSimulated) {
+    playSound('pop');
+    drawPortraitForErosion(true, k, it);
+    document.getElementById('s5-preview-label').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1 text-alphagen-yellowDark"></i> Eroded Output (${k}×${k}, iter=${it})`;
+  }
+}
+
+function runErodeSimulation() {
+  playSound('correct');
+  isErodeSimulated = true;
+  const k = parseInt(document.getElementById('s5-kernel-select').value);
+  const it = parseInt(document.getElementById('s5-iter-select').value);
+  drawPortraitForErosion(true, k, it);
+  document.getElementById('s5-preview-label').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1 text-alphagen-yellowDark"></i> Eroded Output (${k}×${k}, iter=${it})`;
+  const btn = document.getElementById('s5-run-btn');
+  if (btn) {
+    btn.innerHTML = '<i class="fa-solid fa-check text-alphagen-yellow"></i><span>Simulation Active (Change Values!)</span>';
+  }
+}
+
+function resetErodeSimulation() {
+  playSound('pop');
+  isErodeSimulated = false;
+  const k = parseInt(document.getElementById('s5-kernel-select').value);
+  const it = parseInt(document.getElementById('s5-iter-select').value);
+  drawPortraitForErosion(false, k, it);
+  document.getElementById('s5-preview-label').innerHTML = '<i class="fa-solid fa-image mr-1"></i> Original Portrait';
+  const btn = document.getElementById('s5-run-btn');
+  if (btn) {
+    btn.innerHTML = '<i class="fa-solid fa-play text-alphagen-yellow"></i><span>Run Simulation</span>';
+  }
+}
+
+/* ================= SLIDE 8: THREE BLURRING TECHNIQUES EXPLORER ================= */
+let activeBlurMethod = 'gaussian';
+
+const blurData = {
+  gaussian: {
+    badge: 'Landscape Photo',
+    outLabel: 'Gaussian Blurred',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+      blurred = <span onclick="inspectBlurParam('fn')" class="syntax-param syntax-param-active text-amber-300">cv2.GaussianBlur</span>(<span onclick="inspectBlurParam('img')" class="syntax-param text-slate-200">image</span>, <span onclick="inspectBlurParam('p1')" class="syntax-param text-cyan-300">kernel_size</span>, <span onclick="inspectBlurParam('p2')" class="syntax-param text-pink-300">sigmaX</span>)`,
+    codeHtml: `<div class="text-slate-400"># Import OpenCV and read the landscape image</div>
+      <div>kernel_size = <span class="text-cyan-300 font-bold">(5, 5)</span> &nbsp;&nbsp;<span class="text-slate-400"># Width &amp; height of blur kernel (odd numbers)</span></div>
+      <div>sigmaX = <span class="text-pink-300 font-bold">0</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># Blur radius (larger value = wider blur)</span></div>
+      <div>blurred_image = cv2.<span class="text-yellow-300 font-bold">GaussianBlur</span>(image, kernel_size, sigmaX)</div>`,
+    howHtml: `<strong class="text-alphagen-yellow">How Gaussian Blur works:</strong> Replaces each pixel with a <strong>weighted average</strong> of its neighboring pixels using a bell-shaped Gaussian curve so details soften smoothly.`,
+    imageTypeHtml: `<strong class="text-alphagen-purple"><i class="fa-solid fa-image mr-1"></i> Best Image Type:</strong> <strong>Scenic landscapes &amp; general photos</strong> — ideal when you want soft, natural smoothing before feature or edge detection.`,
+    params: {
+      fn: '<strong>cv2.GaussianBlur():</strong> Function used to apply Gaussian smoothing to an image.',
+      img: '<strong>image:</strong> The input image on which the Gaussian blur operation is performed.',
+      p1: '<strong>kernel_size (5, 5):</strong> Determines the width and height of the kernel (must be odd integers). Larger values produce stronger blurring.',
+      p2: '<strong>sigmaX (0):</strong> Controls the Gaussian spread radius. A smaller value gives a tighter blur; a larger value gives a wider blur.'
+    }
+  },
+  median: {
+    badge: 'Freckled / Noisy Face',
+    outLabel: 'Median Blurred',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+      blurred = <span onclick="inspectBlurParam('fn')" class="syntax-param syntax-param-active text-amber-300">cv2.medianBlur</span>(<span onclick="inspectBlurParam('img')" class="syntax-param text-slate-200">image</span>, <span onclick="inspectBlurParam('p1')" class="syntax-param text-cyan-300">ksize</span>)`,
+    codeHtml: `<div class="text-slate-400"># Import OpenCV and read the freckled / noisy image</div>
+      <div>ksize = <span class="text-cyan-300 font-bold">5</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># Single odd integer for kernel width &amp; height</span></div>
+      <div>blurred_image = cv2.<span class="text-yellow-300 font-bold">medianBlur</span>(image, ksize)</div>`,
+    howHtml: `<strong class="text-alphagen-yellow">How Median Blur works:</strong> Sorts all neighboring pixel values and picks the <strong>exact middle (median) value</strong>—eliminating extreme bright or dark specks without smearing them!`,
+    imageTypeHtml: `<strong class="text-alphagen-purple"><i class="fa-solid fa-image mr-1"></i> Best Image Type:</strong> <strong>Freckled faces or salt-and-pepper noisy photos</strong> — removes isolated dots and speckles cleanly.`,
+    params: {
+      fn: '<strong>cv2.medianBlur():</strong> Function used to apply Median blur to an image.',
+      img: '<strong>image:</strong> The input image on which the Median blur operation is performed.',
+      p1: '<strong>ksize (5):</strong> A single odd integer (like 3, 5, or 7) specifying the square kernel size used to find the middle pixel value.'
+    }
+  },
+  bilateral: {
+    badge: 'Textured Stones Photo',
+    outLabel: 'Bilateral Blurred',
+    syntaxHtml: `<span class="text-slate-500 text-[10px] uppercase block mb-0.5">Syntax (Click any parameter to inspect):</span>
+      blurred = <span onclick="inspectBlurParam('fn')" class="syntax-param syntax-param-active text-amber-300">cv2.bilateralFilter</span>(<span onclick="inspectBlurParam('img')" class="syntax-param text-slate-200">image</span>, <span onclick="inspectBlurParam('p1')" class="syntax-param text-cyan-300">d</span>, <span onclick="inspectBlurParam('p2')" class="syntax-param text-pink-300">sigmaColor</span>, <span onclick="inspectBlurParam('p3')" class="syntax-param text-emerald-300">sigmaSpace</span>)`,
+    codeHtml: `<div class="text-slate-400"># Import OpenCV and read the stacked stones image</div>
+      <div>diameter = <span class="text-cyan-300 font-bold">9</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># Pixel neighborhood diameter</span></div>
+      <div>sigmaColor = <span class="text-pink-300 font-bold">75</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># How much different colors mix</span></div>
+      <div>sigmaSpace = <span class="text-emerald-300 font-bold">75</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-400"># How far pixels influence each other</span></div>
+      <div>blurred_image = cv2.<span class="text-yellow-300 font-bold">bilateralFilter</span>(image, diameter, sigmaColor, sigmaSpace)</div>`,
+    howHtml: `<strong class="text-alphagen-yellow">How Bilateral Blur works:</strong> Checks <strong>both spatial closeness and color similarity</strong>—smoothing rough textures inside surfaces while refusing to blur across sharp edges!`,
+    imageTypeHtml: `<strong class="text-alphagen-purple"><i class="fa-solid fa-image mr-1"></i> Best Image Type:</strong> <strong>Textured stones, architecture, or portraits</strong> — smooths surface grain while keeping edges sharp.`,
+    params: {
+      fn: '<strong>cv2.bilateralFilter():</strong> Edge-preserving smoothing filter in OpenCV.',
+      img: '<strong>image:</strong> The input image on which the Bilateral filter is performed.',
+      p1: '<strong>d (diameter):</strong> Diameter of the pixel neighborhood used to compute the weighted average.',
+      p2: '<strong>sigmaColor:</strong> Controls how much neighboring pixels with different colors blend together.',
+      p3: '<strong>sigmaSpace:</strong> Controls how spatially close pixels must be to influence each other.'
+    }
+  }
+};
+
+function selectBlurMethod(method) {
+  playSound('pop');
+  activeBlurMethod = method;
+  document.querySelectorAll('#slide-8 .interp-pill').forEach(btn => btn.classList.remove('active-pill'));
+  const tab = document.getElementById(`blur-tab-${method}`);
+  if (tab) tab.classList.add('active-pill');
+
+  const d = blurData[method];
+  if (!d) return;
+
+  document.getElementById('s8-blur-syntax').innerHTML = d.syntaxHtml;
+  document.getElementById('s8-blur-code').innerHTML = d.codeHtml;
+  document.getElementById('s8-blur-how').innerHTML = d.howHtml;
+  document.getElementById('s8-blur-param-detail').innerHTML = `<strong class="text-cyan-300">Tip:</strong> Click any parameter in the syntax box above to see what it controls!`;
+  document.getElementById('s8-blur-badge').innerText = d.badge;
+  document.getElementById('s8-blur-out-label').innerText = d.outLabel;
+  document.getElementById('s8-blur-imagetype').innerHTML = d.imageTypeHtml;
+
+  drawBlurComparisonCanvases(method);
+}
+
+function inspectBlurParam(paramKey) {
+  playSound('pop');
+  document.querySelectorAll('#s8-blur-syntax .syntax-param').forEach(el => el.classList.remove('syntax-param-active'));
+  const el = event?.target;
+  if (el) el.classList.add('syntax-param-active');
+
+  const d = blurData[activeBlurMethod];
+  if (d && d.params[paramKey]) {
+    document.getElementById('s8-blur-param-detail').innerHTML = `<i class="fa-solid fa-circle-info text-alphagen-yellow mr-1"></i> ${d.params[paramKey]}`;
+  }
+}
+
+function drawBlurComparisonCanvases(method) {
+  const origCanvas = document.getElementById('canvas-s8-blur-orig');
+  const outCanvas = document.getElementById('canvas-s8-blur-out');
+  if (!origCanvas || !outCanvas) return;
+
+  const octx = origCanvas.getContext('2d');
+  const bctx = outCanvas.getContext('2d');
+  const w = origCanvas.width;
+  const h = origCanvas.height;
+
+  octx.clearRect(0, 0, w, h);
+  bctx.clearRect(0, 0, w, h);
+
+  if (method === 'gaussian') {
+    // Scenic sunset lake & mountain matching PDF Page 2
+    const drawLandscape = (ctx, blurred) => {
+      ctx.save();
+      if (blurred) ctx.filter = 'blur(3.2px)';
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+      sky.addColorStop(0, '#581c87');
+      sky.addColorStop(0.5, '#db2777');
+      sky.addColorStop(1, '#fbcfe8');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h * 0.55);
+
+      // Mountain
+      ctx.fillStyle = '#3b0764';
+      ctx.beginPath();
+      ctx.moveTo(10, h * 0.55);
+      ctx.lineTo(58, 24);
+      ctx.lineTo(115, h * 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snow peak
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(58, 24);
+      ctx.lineTo(46, 42);
+      ctx.lineTo(68, 40);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lake
+      const lake = ctx.createLinearGradient(0, h * 0.55, 0, h);
+      lake.addColorStop(0, '#e9d5ff');
+      lake.addColorStop(1, '#312e81');
+      ctx.fillStyle = lake;
+      ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
+      // Foreground flowers & grass
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      for (let i = 12; i < w - 10; i += 16) {
+        ctx.fillStyle = '#9333ea';
+        ctx.beginPath();
+        ctx.arc(i, h * 0.84 + (i % 3) * 4, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    drawLandscape(octx, false);
+    drawLandscape(bctx, true);
+
+  } else if (method === 'median') {
+    // Freckled portrait matching PDF Page 3 (salt & pepper speckles removed)
+    const freckles = [
+      [75, 48], [86, 44], [108, 46], [120, 50], [72, 74], [80, 82], [95, 78],
+      [112, 80], [122, 74], [76, 94], [88, 98], [106, 96], [118, 92], [84, 114],
+      [110, 116], [96, 86], [101, 70], [92, 66], [78, 60], [116, 62]
+    ];
+    const drawFace = (ctx, isMedian) => {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, w, h);
+
+      // Face shape
+      ctx.fillStyle = '#e2a887';
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h / 2 + 4, 42, 56, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(82, 62, 4, 0, Math.PI * 2);
+      ctx.arc(114, 62, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lips
+      ctx.fillStyle = '#be5a68';
+      ctx.beginPath();
+      ctx.ellipse(98, 104, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Freckles / Salt-and-pepper noise
+      freckles.forEach(([fx, fy], idx) => {
+        if (isMedian && idx % 4 !== 0) return; // Median removes almost all speckles!
+        ctx.fillStyle = isMedian ? 'rgba(135, 72, 42, 0.35)' : '#7c3f1d';
+        ctx.beginPath();
+        ctx.arc(fx, fy, isMedian ? 1.5 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    };
+    drawFace(octx, false);
+    drawFace(bctx, true);
+
+  } else {
+    // Stacked beach stones matching PDF Page 5 (smooth texture, crisp edges!)
+    const drawStones = (ctx, isBilateral) => {
+      // Sky & Sea
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(0, 0, w, h * 0.68);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+      // Stacked cairn stones with crisp outlines
+      const stones = [
+        { y: 112, rx: 32, ry: 10, color: '#94a3b8' },
+        { y: 94, rx: 38, ry: 9, color: '#cbd5e1' },
+        { y: 78, rx: 26, ry: 8, color: '#64748b' },
+        { y: 63, rx: 22, ry: 7, color: '#94a3b8' },
+        { y: 50, rx: 16, ry: 6, color: '#cbd5e1' }
+      ];
+
+      stones.forEach(st => {
+        ctx.fillStyle = st.color;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2; // Edge stays crisp in Bilateral!
+        ctx.beginPath();
+        ctx.ellipse(w / 2, st.y, st.rx, st.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Surface grain dots on stones (removed when Bilateral is applied!)
+        if (!isBilateral) {
+          ctx.fillStyle = '#334155';
+          for (let dx = -st.rx + 8; dx <= st.rx - 8; dx += 7) {
+            ctx.fillRect(w / 2 + dx, st.y - 2, 2, 2);
+            ctx.fillRect(w / 2 + dx + 3, st.y + 2, 2, 2);
+          }
+        }
+      });
+    };
+    drawStones(octx, false);
+    drawStones(bctx, true);
+  }
+}
+
+/* ================= CHECKLIST TOGGLER ================= */
+function toggleChallengeCheck(cardId, groupPrefix, total) {
+  playSound('pop');
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  card.classList.toggle('checked');
+
+  const slideContainer = card.closest('.slide-panel');
+  const checked = slideContainer ? slideContainer.querySelectorAll('.checkbox-card.checked').length : 0;
+
+  const cEl = document.getElementById(`${groupPrefix}-count`);
+  if (cEl) cEl.innerText = `${checked} / ${total}`;
+  if (checked === total) triggerSuccessConfetti();
+}
+
+/* ================= SLIDE 10: FINAL QUIZ ================= */
+function checkFinalQuiz(btn, isCorrect) {
+  const row = btn.parentElement;
+  row.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected-correct', 'selected-wrong'));
+
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    playSound('correct');
+  } else {
+    btn.classList.add('selected-wrong');
+    playSound('wrong');
+  }
+}
+
+/* Global Listeners & Keyboard Hook */
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') handleNextOrFinish();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+window.addEventListener('resize', fitStageToScreen);
+
+window.addEventListener('DOMContentLoaded', () => {
+  currentSlide = 1;
+  initHeaderDots();
+  updateSlideDisplay();
+  fitStageToScreen();
+
+  // Initialize Slide 4 Kernel Grid
+  renderS4KernelGrid();
+
+  // Initialize Slide 5 Erosion Portrait
+  drawPortraitForErosion(false, 5, 1);
+
+  // Initialize Slide 8 Blur Explorer
+  selectBlurMethod('gaussian');
+});
+</script>
+</body>
+</html>
